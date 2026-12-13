@@ -3,10 +3,12 @@
 A GitHub Action that runs [Molecule](https://github.com/ansible/molecule)
 to test Ansible roles and collections.
 
-It runs the [`ghcr.io/its-me/ansible`](https://github.com/its-me?tab=packages)
-container image with molecule and its plugins, so there's no Python setup or
-package install on the runner. Test instances are created through the
-runner's Docker socket, so scenarios using the `docker` driver work as is.
+It's a Docker container action based on the
+[`ghcr.io/its-me/ansible:molecule`](https://github.com/its-me?tab=packages)
+image with molecule and its plugins, so there's no Python setup or package
+install on the runner. Test instances are created through the runner's
+Docker socket, which GitHub mounts into container actions, so scenarios
+using the `docker` driver work as is.
 
 ## Usage
 
@@ -50,7 +52,7 @@ jobs:
 ### Run molecule steps separately
 
 Molecule's state and the collections it installs stay available to later
-steps of the same job, so the steps can run one by one:
+steps of the same job that use this action, so the steps can run one by one:
 
 ```yaml
       - uses: its-me/action.ansible.molecule@v0
@@ -67,21 +69,16 @@ steps of the same job, so the steps can run one by one:
 
 ## Inputs
 
-| Name                | Description                                                                                         | Default                           |
-| ------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `command`           | Molecule command to run, e.g. `test`, `converge`, `verify`, `lint` or `destroy`.                    | `test`                            |
-| `args`              | Whitespace-separated arguments passed to the molecule command, e.g. `--all` or `--scenario-name <name>`. | _(unset)_                         |
-| `working-directory` | Directory of the role or collection to test, relative to the workspace.                             | `.`                               |
-| `env`               | Whitespace-separated names of environment variables to pass into the container, e.g. secrets set in the step's `env`. | _(unset)_                         |
-| `image`             | Container image with molecule as its entrypoint.                                                    | `ghcr.io/its-me/ansible:molecule` |
-
-The workspace and the runner temp directory are mounted at the same paths
-as on the runner, so paths in output match the repository layout. Molecule
-runs as the runner user, so files it creates stay writable for later steps.
+| Name                | Description                                                                                         | Default   |
+| ------------------- | --------------------------------------------------------------------------------------------------- | --------- |
+| `command`           | Molecule command to run, e.g. `test`, `converge`, `verify`, `lint` or `destroy`.                    | `test`    |
+| `args`              | Whitespace-separated arguments passed to the molecule command, e.g. `--all` or `--scenario-name <name>`. | _(unset)_ |
+| `working-directory` | Directory of the role or collection to test, relative to the workspace.                             | `.`       |
 
 `args` is split on whitespace without shell quoting or glob expansion.
+Environment variables set in the step's `env` are available to molecule.
 
-The action uses Docker, so it needs a Linux runner.
+Docker container actions run as root and need a Linux runner.
 
 ## License
 
