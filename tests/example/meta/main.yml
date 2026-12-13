@@ -1,4 +1,7 @@
 ---
+# example meta
+
+
 galaxy_info:
   role_name: example
   namespace: test
@@ -10,4 +13,3 @@ galaxy_info:
     - name: Debian
       versions:
         - all
-dependencies: []
