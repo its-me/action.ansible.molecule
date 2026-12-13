@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: $/
+        with:
+          working-directory: tests/example
+
+  steps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: $/
+        with:
+          command: converge
+          working-directory: tests/example
+      - uses: $/
+        with:
+          command: verify
+          working-directory: tests/example
+      - if: always()
+        uses: $/
+        with:
+          command: destroy
+          working-directory: tests/example
+
+  fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: molecule
+        continue-on-error: true
+        uses: $/
+        with:
+          args: --scenario-name fail
+          working-directory: tests/example
+      - name: Expect molecule to fail
+        if: steps.molecule.outcome != 'failure'
+        run: exit 1

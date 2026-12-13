@@ -1,0 +1,85 @@
+name: "molecule - test Ansible roles and collections"
+description: "Runs molecule to test Ansible roles and collections in Docker or Podman instances"
+author: "Sergey Kanafyev"
+branding:
+  icon: "box"
+  color: "gray-dark"
+
+inputs:
+  command:
+    description: "Molecule command to run, e.g. test, converge, verify, lint or destroy."
+    required: false
+    default: "test"
+  args:
+    description: "Whitespace-separated arguments passed to the molecule command, e.g. --all or --scenario-name <name>."
+    required: false
+    default: ""
+  working-directory:
+    description: "Directory of the role or collection to test, relative to the workspace."
+    required: false
+    default: "."
+  env:
+    description: "Whitespace-separated names of environment variables to pass into the container, e.g. secrets set in the step's env."
+    required: false
+    default: ""
+  image:
+    description: "Container image with molecule as its entrypoint."
+    required: false
+    default: "ghcr.io/its-me/ansible:molecule"
+
+runs:
+  using: "composite"
+  steps:
+    - shell: sh
+      env:
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_ENV: ${{ inputs.env }}
+        INPUT_IMAGE: ${{ inputs.image }}
+      run: |
+        set -eu
+
+        # HOME lives in the runner temp directory, so collections molecule
+        # installs and its instance state stay available to later steps.
+        MOLECULE_HOME_DIR="$RUNNER_TEMP/molecule-home"
+        mkdir -p "$MOLECULE_HOME_DIR"
+
+        DOCKER_SOCKET=/var/run/docker.sock
+        if [ ! -S "$DOCKER_SOCKET" ]; then
+          echo "::error::Docker socket $DOCKER_SOCKET not found"
+          exit 1
+        fi
+
+        set --
+        for name in $INPUT_ENV; do
+          case "$name" in
+            [!A-Za-z_]* | *[!A-Za-z0-9_]*)
+              echo "::error::Invalid environment variable name: $name"
+              exit 1
+              ;;
+          esac
+          set -- "$@" -e "$name"
+        done
+
+        set -- "$@" "$INPUT_IMAGE" "$INPUT_COMMAND"
+        # Split args on whitespace only, without glob expansion.
+        set -f
+        # shellcheck disable=SC2086
+        set -- "$@" $INPUT_ARGS
+        set +f
+
+        # Molecule creates test instances through the runner's Docker socket.
+        # The workspace and temp directory are mounted at the same paths as on
+        # the runner, so paths in output match. Running as the runner user
+        # with the socket's group keeps created files writable for later steps.
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          --group-add "$(stat -c %g "$DOCKER_SOCKET")" \
+          -v "$DOCKER_SOCKET:$DOCKER_SOCKET" \
+          -e HOME="$MOLECULE_HOME_DIR" -e CI -e GITHUB_ACTIONS \
+          -e PY_COLORS=1 -e ANSIBLE_FORCE_COLOR=1 \
+          -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+          -v "$RUNNER_TEMP:$RUNNER_TEMP" \
+          -w "$GITHUB_WORKSPACE/$INPUT_WORKING_DIRECTORY" \
+          "$@"

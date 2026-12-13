@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  role_name: example
+  namespace: test
+  author: Sergey Kanafyev
+  description: Role for testing the molecule action
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+dependencies: []

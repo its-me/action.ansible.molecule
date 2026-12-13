@@ -1,0 +1,13 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read test file
+      ansible.builtin.slurp:
+        src: /etc/molecule-test
+      register: molecule_test_file
+
+    - name: Check test file content
+      ansible.builtin.assert:
+        that: molecule_test_file.content | b64decode == 'tested\n'

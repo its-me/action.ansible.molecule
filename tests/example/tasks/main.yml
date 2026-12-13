@@ -1,0 +1,6 @@
+---
+- name: Create test file
+  ansible.builtin.copy:
+    dest: /etc/molecule-test
+    content: "tested\n"
+    mode: "0644"
