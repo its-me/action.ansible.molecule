@@ -8,7 +8,10 @@ It's a Docker container action based on the
 image with molecule and its plugins, so there's no Python setup or package
 install on the runner. Test instances are created through the runner's
 Docker socket, which GitHub mounts into container actions, so scenarios
-using the `docker` driver work as is.
+using the `docker` driver work as is. Scenarios using the `containers`
+driver work too: the image picks the engine whose socket is mounted, which
+is Docker on GitHub runners, so the same scenario also runs under Podman
+locally.
 
 ## Usage
 
